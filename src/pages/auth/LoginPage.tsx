@@ -7,8 +7,7 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Lock,
-  Mail,
-  Smartphone,
+  UserRound,
   Eye,
   EyeOff,
   ShieldCheck,
@@ -26,13 +25,12 @@ import { DownloadProjectModal } from '../../components/modals/DownloadProjectMod
 
 export const LoginPage: React.FC = () => {
   const [role, setRole] = useState<'STUDENT' | 'ADMIN'>('ADMIN');
-  const [identifier, setIdentifier] = useState('saqibsb13b@gmail.com');
-  const [password, setPassword] = useState('@Saqibsb13b');
+  const [identifier, setIdentifier] = useState('');
+  const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
   const [errorMsg, setErrorMsg] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [showDemoHint, setShowDemoHint] = useState(true);
   const [showHelpDialog, setShowHelpDialog] = useState(false);
   const [showDownloadModal, setShowDownloadModal] = useState(false);
 
@@ -43,13 +41,8 @@ export const LoginPage: React.FC = () => {
   const handleRoleChange = (newRole: 'STUDENT' | 'ADMIN') => {
     setRole(newRole);
     setErrorMsg('');
-    if (newRole === 'ADMIN') {
-      setIdentifier('saqibsb13b@gmail.com');
-      setPassword('@Saqibsb13b');
-    } else {
-      setIdentifier('muhammad.khan1@gmail.com');
-      setPassword('Student@12345');
-    }
+    setIdentifier('');
+    setPassword('');
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -71,10 +64,6 @@ export const LoginPage: React.FC = () => {
     } finally {
       setIsSubmitting(false);
     }
-  };
-
-  const fillQuickDemo = (type: 'ADMIN' | 'STUDENT') => {
-    handleRoleChange(type);
   };
 
   return (
@@ -171,58 +160,6 @@ export const LoginPage: React.FC = () => {
             </button>
           </div>
 
-          {/* Demo Credentials Box */}
-          {showDemoHint && (
-            <div className="p-3.5 rounded-xl bg-[#121933]/90 border border-[#242E56] text-xs space-y-2">
-              <div className="flex items-center justify-between text-neutral-300 font-medium">
-                <span className="flex items-center gap-1.5 text-teal-400 font-semibold">
-                  <Sparkles className="w-3.5 h-3.5" />
-                  <span>Pre-Seeded Demo Credentials</span>
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setShowDemoHint(false)}
-                  className="text-neutral-400 hover:text-white text-[11px]"
-                >
-                  Dismiss
-                </button>
-              </div>
-              <div className="grid grid-cols-2 gap-2 pt-1">
-                <button
-                  type="button"
-                  onClick={() => fillQuickDemo('ADMIN')}
-                  className={`p-2 rounded-lg border text-left transition-colors ${
-                    role === 'ADMIN'
-                      ? 'border-indigo-500 bg-indigo-950/40'
-                      : 'border-[#242E56] hover:bg-[#1A2347]'
-                  }`}
-                >
-                  <div className="font-semibold text-white text-[11px] flex items-center justify-between">
-                    <span>Admin Access</span>
-                    <span className="text-[9px] px-1.5 py-0.2 rounded bg-teal-500/20 text-teal-300 font-mono">Owner</span>
-                  </div>
-                  <div className="text-[10px] text-teal-300 font-mono truncate">saqibsb13b@gmail.com</div>
-                  <div className="text-[9px] text-neutral-400 font-mono">Mob: 03482802484</div>
-                  <div className="text-[10px] text-amber-300 font-mono">Pass: @Saqibsb13b</div>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => fillQuickDemo('STUDENT')}
-                  className={`p-2 rounded-lg border text-left transition-colors ${
-                    role === 'STUDENT'
-                      ? 'border-indigo-500 bg-indigo-950/40'
-                      : 'border-[#242E56] hover:bg-[#1A2347]'
-                  }`}
-                >
-                  <div className="font-semibold text-white text-[11px]">Student Access</div>
-                  <div className="text-[10px] text-neutral-400 font-mono truncate">muhammad.khan1@gmail.com</div>
-                  <div className="text-[9px] text-neutral-400 font-mono">Mob: 03002001234</div>
-                  <div className="text-[10px] text-amber-300 font-mono">Pass: Student@12345</div>
-                </button>
-              </div>
-            </div>
-          )}
-
           {/* Error Banner */}
           {errorMsg && (
             <div className="p-3.5 rounded-xl bg-rose-950/50 border border-rose-900/60 text-rose-300 text-xs flex items-center gap-2.5">
@@ -235,7 +172,7 @@ export const LoginPage: React.FC = () => {
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
               <label className="block text-xs font-semibold text-neutral-300 mb-1.5">
-                {role === 'STUDENT' ? 'Student Gmail or Mobile Number' : 'Institutional Email Address'}
+                Username
               </label>
               <div className="relative">
                 <input
@@ -243,24 +180,16 @@ export const LoginPage: React.FC = () => {
                   value={identifier}
                   onChange={(e) => setIdentifier(e.target.value)}
                   required
-                  placeholder={
-                    role === 'STUDENT'
-                      ? 'e.g. muhammad.khan1@gmail.com or 03002001234'
-                      : 'e.g. admin@aurelianheights.edu'
-                  }
+                  placeholder={role === 'STUDENT' ? 'Enter the username provided by the admin' : 'Enter admin username'}
                   className="w-full px-3.5 py-2.5 pl-10 text-sm rounded-xl border border-[#242E56] bg-[#121933] text-white placeholder-neutral-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-colors"
                 />
                 <div className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400">
-                  {role === 'STUDENT' && !identifier.includes('@') ? (
-                    <Smartphone className="w-4 h-4" />
-                  ) : (
-                    <Mail className="w-4 h-4" />
-                  )}
+                  <UserRound className="w-4 h-4" />
                 </div>
               </div>
               {role === 'STUDENT' && (
                 <p className="text-[11px] text-neutral-500 mt-1">
-                  Log in with your registered Gmail address or Pakistani mobile (03xx / +92 3xx).
+                  Your student username and password are provided by the administrator.
                 </p>
               )}
             </div>

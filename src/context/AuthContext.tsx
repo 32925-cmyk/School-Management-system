@@ -5,8 +5,8 @@
 
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { User, UserRole } from '../types';
-import { loginUser, changeUserPassword, getStudentById } from '../services/api';
-import { getDatabase } from '../services/localDb';
+import { loginUser, changeUserPassword } from '../services/api';
+import { getDatabase, initializeDatabase } from '../services/localDb';
 
 interface AuthContextType {
   currentUser: User | null;
@@ -36,8 +36,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         if (saved) {
           const parsed = JSON.parse(saved);
           if (parsed.user && parsed.token) {
-            setCurrentUser(parsed.user);
-            setToken(parsed.token);
+            const db = await initializeDatabase();
+            const restoredUser = db.users.find((user) => user.id === parsed.user.id);
+            if (restoredUser?.isActive && restoredUser.username) {
+              setCurrentUser(restoredUser);
+              setToken(parsed.token);
+            } else {
+              localStorage.removeItem(AUTH_STORAGE_KEY);
+            }
           }
         }
       } catch (err) {

@@ -38,7 +38,7 @@ import { Student, SchoolClass } from '../../types';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { validatePakistaniPhone, validateEmail, formatDate } from '../../utils/formatters';
-import { generateStrongPassword, checkPasswordStrength } from '../../utils/security';
+import { generateStrongPassword } from '../../utils/security';
 import { Logo } from '../../components/common/Logo';
 
 export const StudentListPage: React.FC = () => {
@@ -70,6 +70,7 @@ export const StudentListPage: React.FC = () => {
   // Create Student Form State
   const [formData, setFormData] = useState({
     fullName: '',
+    username: '',
     email: '',
     phone: '',
     classId: 'cls-10',
@@ -83,7 +84,7 @@ export const StudentListPage: React.FC = () => {
     guardianRelation: 'Father',
     address: 'Islamabad, Pakistan',
     bloodGroup: 'B+',
-    temporaryPassword: 'Student@12345',
+    temporaryPassword: '',
   });
   const [formErrors, setFormErrors] = useState<Record<string, string>>({});
 
@@ -178,6 +179,8 @@ export const StudentListPage: React.FC = () => {
     const errors: Record<string, string> = {};
 
     if (!formData.fullName.trim()) errors.fullName = 'Full name is required';
+    if (!formData.username.trim()) errors.username = 'Username is required';
+    if (formData.temporaryPassword.length < 8) errors.temporaryPassword = 'Password must be at least 8 characters';
     if (!validateEmail(formData.email)) errors.email = 'Valid email is required (e.g. Gmail)';
 
     const phoneValidation = validatePakistaniPhone(formData.phone);
@@ -578,6 +581,23 @@ export const StudentListPage: React.FC = () => {
                 </div>
               </div>
 
+              {/* Login username */}
+              <div>
+                <label className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1">
+                  Student Login Username *
+                </label>
+                <input
+                  type="text"
+                  required
+                  autoComplete="off"
+                  value={formData.username}
+                  onChange={(e) => setFormData({ ...formData, username: e.target.value })}
+                  placeholder="Create a unique username for this student"
+                  className="w-full px-3 py-2 text-xs rounded-xl border border-neutral-300 dark:border-[#242E56] bg-neutral-50 dark:bg-[#0B1020] text-neutral-900 dark:text-white"
+                />
+                {formErrors.username && <p className="text-[10px] text-rose-500 mt-0.5">{formErrors.username}</p>}
+              </div>
+
               {/* Row 2: Gmail and Pakistani Mobile */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
@@ -753,12 +773,14 @@ export const StudentListPage: React.FC = () => {
                   </button>
                 </div>
                 <input
-                  type="text"
+                  type="password"
                   required
+                  autoComplete="new-password"
                   value={formData.temporaryPassword}
                   onChange={(e) => setFormData({ ...formData, temporaryPassword: e.target.value })}
                   className="w-full px-3 py-2 text-xs font-mono rounded-xl border border-neutral-300 dark:border-[#242E56] bg-white dark:bg-[#121933] text-neutral-900 dark:text-white"
                 />
+                {formErrors.temporaryPassword && <p className="text-[10px] text-rose-500 mt-0.5">{formErrors.temporaryPassword}</p>}
               </div>
 
               <div className="pt-3 flex justify-end gap-3 border-t border-neutral-200 dark:border-[#242E56]">

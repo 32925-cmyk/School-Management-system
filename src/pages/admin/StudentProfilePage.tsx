@@ -59,7 +59,8 @@ export const StudentProfilePage: React.FC = () => {
 
   // Password reset modal state
   const [isResetPassModalOpen, setIsResetPassModalOpen] = useState(false);
-  const [newTempPass, setNewTempPass] = useState('Student@2026!');
+  const [newUsername, setNewUsername] = useState('');
+  const [newTempPass, setNewTempPass] = useState('');
   const [showIdCardModal, setShowIdCardModal] = useState(false);
 
   // New Document upload state
@@ -105,8 +106,8 @@ export const StudentProfilePage: React.FC = () => {
   const handleResetPassword = async () => {
     if (!student || !currentUser) return;
     try {
-      await resetStudentPasswordByAdmin(currentUser, student.id, newTempPass);
-      showSuccess('Password Reset', `Temporary password for ${student.fullName} updated to "${newTempPass}". Student will be forced to change it on next login.`);
+      await resetStudentPasswordByAdmin(currentUser, student.id, newUsername, newTempPass);
+      showSuccess('Credentials Updated', `Login credentials for ${student.fullName} were updated. The student will be asked to change their password on next login.`);
       setIsResetPassModalOpen(false);
       loadStudentData(student.id);
     } catch (err: any) {
@@ -184,6 +185,7 @@ export const StudentProfilePage: React.FC = () => {
             <div className="text-xs text-neutral-500 flex flex-wrap items-center gap-x-4 gap-y-1">
               <span>Roll: <strong className="font-mono text-neutral-900 dark:text-white">{student.rollNumber}</strong></span>
               <span>Admission: <strong className="font-mono text-neutral-900 dark:text-white">{student.admissionNumber}</strong></span>
+              <span>Username: <span className="font-mono">{student.username || 'Not set'}</span></span>
               <span>Email: <span className="font-mono">{student.email}</span></span>
               <span>Mobile: <span className="font-mono">{student.phone}</span></span>
             </div>
@@ -200,7 +202,11 @@ export const StudentProfilePage: React.FC = () => {
             <span>Official ID Card</span>
           </button>
           <button
-            onClick={() => setIsResetPassModalOpen(true)}
+            onClick={() => {
+              setNewUsername(student.username || '');
+              setNewTempPass('');
+              setIsResetPassModalOpen(true);
+            }}
             className="px-3.5 py-2 text-xs font-semibold rounded-xl bg-amber-600 hover:bg-amber-500 text-white flex items-center gap-1.5 transition-colors shadow-xs"
           >
             <KeyRound className="w-4 h-4" />
@@ -548,12 +554,20 @@ export const StudentProfilePage: React.FC = () => {
       {isResetPassModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs animate-in fade-in duration-200">
           <div className="w-full max-w-md bg-white dark:bg-[#121933] border border-neutral-200 dark:border-[#242E56] rounded-2xl shadow-2xl p-6 text-neutral-900 dark:text-white space-y-4">
-            <h3 className="font-bold text-base font-['Sora']">
-              Issue Temporary Password
-            </h3>
+            <h3 className="font-bold text-base font-['Sora']">Set Student Login Credentials</h3>
             <p className="text-xs text-neutral-500">
-              This will overwrite {student.fullName}'s password and flag their account to mandate a password change on next login.
+              Set or change {student.fullName}'s username and password. They will be asked to change this password on their next login.
             </p>
+            <div className="space-y-2">
+              <label className="block text-xs font-semibold">Username</label>
+              <input
+                type="text"
+                autoComplete="off"
+                value={newUsername}
+                onChange={(e) => setNewUsername(e.target.value)}
+                className="w-full px-3 py-2 text-xs rounded-xl border border-neutral-300 dark:border-[#242E56] bg-neutral-50 dark:bg-[#0B1020]"
+              />
+            </div>
             <div className="space-y-2">
               <div className="flex items-center justify-between">
                 <label className="text-xs font-semibold">New Temporary Password</label>
@@ -567,7 +581,8 @@ export const StudentProfilePage: React.FC = () => {
                 </button>
               </div>
               <input
-                type="text"
+                type="password"
+                autoComplete="new-password"
                 value={newTempPass}
                 onChange={(e) => setNewTempPass(e.target.value)}
                 className="w-full px-3 py-2 text-xs font-mono rounded-xl border border-neutral-300 dark:border-[#242E56] bg-neutral-50 dark:bg-[#0B1020]"

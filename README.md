@@ -5,17 +5,11 @@ A production-grade, full-stack School Management System (SMS) engineered with Re
 
 ---
 
-## 1. Credentials
+## 1. Account Access
 
 The application is pre-seeded with realistic institutional records (60 students across Class 6–10, 12 faculty members, 3 months of attendance registers, fee vouchers with Pakistani currency formatting, and board examination results).
 
-| Role | Identifier (Email or Mobile) | Password | Notes |
-| :--- | :--- | :--- | :--- |
-| **Administrator (Owner)** | `saqibsb13b@gmail.com` *(or `03482802484`)* | `@Saqibsb13b` | Primary Institutional Admin Account (Full Privileges) |
-| **Administrator (System)** | `admin@aurelianheights.edu` | `Admin@12345` | Fallback System Superadmin |
-| **Student** | `muhammad.khan1@gmail.com` *(or `03002001234`)* | `Student@12345` | Model student (Muhammad Khan, Class 10A, Roll 10A-01) with pending fee voucher & results |
-
-*Note: You can click the "Pre-Seeded Demo Credentials" button on the login screen to automatically populate and test either account.*
+The initial administrator signs in with username `saqib13` and the password supplied during setup. Students do not have default login credentials: an administrator creates a unique username and password when admitting a student, and can later change both from that student's profile. Student access uses those credentials only.
 
 ### Instant Source Code ZIP
 - Direct Download in running app: Click the **"Download .ZIP"** button in the TopBar, the Settings Page, or visit `/aurelian-heights-academy.zip`.

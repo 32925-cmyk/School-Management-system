@@ -52,7 +52,7 @@ async function ensureDb() {
 // ─────────────────────────────────────────────────────────────
 
 export async function loginUser(
-  identifier: string, // Email or Pakistani phone
+  identifier: string,
   passwordPlain: string,
   role: 'ADMIN' | 'STUDENT'
 ): Promise<{ user: User; token: string }> {
@@ -60,17 +60,15 @@ export async function loginUser(
   const db = getDatabase();
 
   const cleanIdentifier = identifier.trim().toLowerCase();
-  const cleanPhoneInput = identifier.replace(/[\s\-\(\)]/g, '');
-
   const user = db.users.find((u) => {
-    if (u.role !== role) return false;
-    const emailMatch = u.email.toLowerCase() === cleanIdentifier;
-    const phoneMatch = u.phone ? u.phone.replace(/[\s\-\(\)]/g, '').endsWith(cleanPhoneInput.slice(-10)) : false;
-    return emailMatch || phoneMatch;
+    return u.role === role && u.username?.trim().toLowerCase() === cleanIdentifier;
   });
 
   if (!user) {
-    throw new Error(`No ${role.toLowerCase()} account found matching "${identifier}".`);
+    throw new Error(`No ${role.toLowerCase()} account found for that username.`);
+  }
+  if (!user.isActive) {
+    throw new Error('This account is inactive. Please contact the administrator.');
   }
 
   // Check lockout
@@ -146,6 +144,7 @@ export async function changeUserPassword(
 export async function resetStudentPasswordByAdmin(
   adminUser: User,
   studentId: string,
+  username: string,
   newTempPassword: string
 ): Promise<void> {
   await ensureDb();
@@ -153,12 +152,26 @@ export async function resetStudentPasswordByAdmin(
   const student = db.students.find((s) => s.id === studentId);
   if (!student) throw new Error('Student not found.');
 
+  const cleanUsername = username.trim().toLowerCase();
+  if (!cleanUsername) throw new Error('Username is required.');
+  if (newTempPassword.length < 8) throw new Error('Password must be at least 8 characters long.');
+  const usernameTaken = db.users.some(
+    (user) => user.id !== studentId && user.username?.trim().toLowerCase() === cleanUsername
+  );
+  if (usernameTaken) throw new Error('That username is already in use.');
+
   const newHash = await hashPassword(newTempPassword);
   db.passwordHashes[studentId] = newHash;
+  student.username = cleanUsername;
   student.mustChangePassword = true;
+  const user = db.users.find((entry) => entry.id === studentId);
+  if (user) {
+    user.username = cleanUsername;
+    user.mustChangePassword = true;
+  }
   saveDatabase(db);
 
-  addAuditLog('ADMIN_RESET_PASSWORD', 'Auth', `Admin reset password for student ${student.fullName}`, {
+  addAuditLog('ADMIN_UPDATE_STUDENT_CREDENTIALS', 'Auth', `Admin updated login credentials for student ${student.fullName}`, {
     id: adminUser.id,
     name: adminUser.fullName,
     role: adminUser.role,
@@ -211,12 +224,22 @@ export async function getStudentById(id: string): Promise<Student | null> {
 
 export async function createStudent(
   data: Omit<Student, 'id' | 'createdAt' | 'failedLoginAttempts' | 'lockedUntil'> & {
-    temporaryPassword?: string;
+    username: string;
+    temporaryPassword: string;
   },
   adminUser: User
 ): Promise<Student> {
   await ensureDb();
   const db = getDatabase();
+
+  const username = data.username.trim().toLowerCase();
+  if (!username) throw new Error('Username is required.');
+  if (data.temporaryPassword.length < 8) {
+    throw new Error('Temporary password must be at least 8 characters long.');
+  }
+  if (db.users.some((user) => user.username?.trim().toLowerCase() === username)) {
+    throw new Error('That username is already in use.');
+  }
 
   // Validate duplicate email or phone
   const cleanEmail = data.email.trim().toLowerCase();
@@ -232,11 +255,11 @@ export async function createStudent(
   }
 
   const newId = `stu-${Date.now().toString().slice(-5)}`;
-  const tempPassword = data.temporaryPassword || 'Student@12345';
-  const passHash = await hashPassword(tempPassword);
+  const passHash = await hashPassword(data.temporaryPassword);
 
   const newStudent: Student = {
     ...data,
+    username,
     id: newId,
     role: 'STUDENT',
     createdAt: new Date().toISOString(),

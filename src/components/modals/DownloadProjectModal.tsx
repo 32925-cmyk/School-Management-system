@@ -257,9 +257,6 @@ export const DownloadProjectModal: React.FC<DownloadProjectModalProps> = ({
 
         {/* Footer */}
         <div className="px-6 py-3 border-t border-neutral-200 dark:border-[#242E56] bg-neutral-50 dark:bg-[#0E152B] flex items-center justify-between">
-          <div className="text-[11px] text-neutral-500">
-            Admin: <span className="font-mono text-teal-500">saqibsb13b@gmail.com</span> | Pass: <span className="font-mono text-amber-500">@Saqibsb13b</span>
-          </div>
           <button
             onClick={onClose}
             className="px-4 py-1.5 rounded-xl text-xs font-semibold bg-neutral-200 dark:bg-[#1A2347] text-neutral-700 dark:text-neutral-300 hover:bg-neutral-300 dark:hover:bg-[#242E56] transition-colors"

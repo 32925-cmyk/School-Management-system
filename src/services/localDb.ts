@@ -49,9 +49,8 @@ import {
   INITIAL_TICKETS,
   INITIAL_AUDIT_LOGS,
 } from './seedData';
-import { hashPassword } from '../utils/security';
-
 const STORAGE_KEY = 'AURELIAN_HEIGHTS_DB_V2';
+const INITIAL_ADMIN_PASSWORD_HASH = 'e2241840b43c7f584d0547150f0281b12343228b1504545eeaed310feb7559e7';
 
 export interface DatabaseSchema {
   version: string;
@@ -84,6 +83,32 @@ export interface DatabaseSchema {
 let dbInstance: DatabaseSchema | null = null;
 
 export async function initializeDatabase(): Promise<DatabaseSchema> {
+  const migrateAuthentication = async (database: DatabaseSchema): Promise<boolean> => {
+    let changed = false;
+    const admin = database.users.find((user) => user.id === 'admin-01');
+    if (admin && !admin.username) {
+      admin.username = 'saqib13';
+      database.passwordHashes[admin.id] = INITIAL_ADMIN_PASSWORD_HASH;
+      changed = true;
+    }
+
+    const legacyAdmin = database.users.find((user) => user.id === 'admin-02');
+    if (legacyAdmin) {
+      database.users = database.users.filter((user) => user.id !== legacyAdmin.id);
+      delete database.passwordHashes[legacyAdmin.id];
+      changed = true;
+    }
+
+    database.users.forEach((user) => {
+      if (user.role === 'STUDENT' && !user.username && database.passwordHashes[user.id]) {
+        delete database.passwordHashes[user.id];
+        changed = true;
+      }
+    });
+
+    return changed;
+  };
+
   // 1. Attempt to hydrate from server-side database backend
   try {
     const res = await fetch('/api/db');
@@ -91,6 +116,9 @@ export async function initializeDatabase(): Promise<DatabaseSchema> {
       const serverDb = await res.json();
       if (serverDb && serverDb.users && serverDb.users.length > 0) {
         dbInstance = serverDb;
+        if (await migrateAuthentication(serverDb)) {
+          saveDatabase(serverDb);
+        }
         localStorage.setItem(STORAGE_KEY, JSON.stringify(serverDb));
         return serverDb;
       }
@@ -104,9 +132,11 @@ export async function initializeDatabase(): Promise<DatabaseSchema> {
   if (existing) {
     try {
       dbInstance = JSON.parse(existing);
-      // Ensure saqibsb13b admin exists in existing cache
-      const hasSaqib = dbInstance?.users.some((u) => u.email === 'saqibsb13b@gmail.com');
+      const hasSaqib = dbInstance?.users.some((u) => u.id === 'admin-01');
       if (hasSaqib) {
+        if (await migrateAuthentication(dbInstance!)) {
+          saveDatabase(dbInstance!);
+        }
         return dbInstance!;
       }
     } catch (e) {
@@ -123,6 +153,7 @@ export async function initializeDatabase(): Promise<DatabaseSchema> {
   // Primary Admin User (Saqib)
   const adminUser: User = {
     id: 'admin-01',
+    username: 'saqib13',
     email: 'saqibsb13b@gmail.com',
     phone: '+92 348 2802484',
     role: 'ADMIN',
@@ -135,35 +166,10 @@ export async function initializeDatabase(): Promise<DatabaseSchema> {
     lockedUntil: null,
   };
 
-  // Secondary System Admin User (Fallback)
-  const systemAdminUser: User = {
-    id: 'admin-02',
-    email: 'admin@aurelianheights.edu',
-    phone: '+92 300 1234567',
-    role: 'ADMIN',
-    fullName: 'Academy Superadmin (System)',
-    avatarUrl: '',
-    mustChangePassword: false,
-    isActive: true,
-    createdAt: '2024-01-01T00:00:00Z',
-    failedLoginAttempts: 0,
-    lockedUntil: null,
-  };
+  const users: User[] = [adminUser, ...students];
 
-  const users: User[] = [adminUser, systemAdminUser, ...students];
-
-  // Hash passwords
-  // Admin 1 (Saqib): "@Saqibsb13b"
-  // Admin 2 (System): "Admin@12345"
-  // Students: default "Student@12345"
   const passwordHashes: Record<string, string> = {};
-  passwordHashes['admin-01'] = await hashPassword('@Saqibsb13b');
-  passwordHashes['admin-02'] = await hashPassword('Admin@12345');
-
-  const defaultStudentHash = await hashPassword('Student@12345');
-  students.forEach((stu) => {
-    passwordHashes[stu.id] = defaultStudentHash;
-  });
+  passwordHashes['admin-01'] = INITIAL_ADMIN_PASSWORD_HASH;
 
   const initialNotifications: NotificationItem[] = [
     {
